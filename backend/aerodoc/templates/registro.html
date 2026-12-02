@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="/">Progetti</a> › <a href="/progetti/{{ p.id }}">{{ p.name }}</a> ›</p>
+<h1>Registro delle operazioni</h1>
+{% if verifica.ok %}<div class="msg ok">Catena integra: {{ verifica.entries }} voci verificate, nessuna alterazione.</div>
+{% else %}<div class="msg err">ATTENZIONE: registro alterato alla voce {{ verifica.first_bad_seq }} ({{ verifica.reason }}).</div>{% endif %}
+<div class="scroll"><table>
+<tr><th>#</th><th>Data (UTC)</th><th>Utente</th><th>Operazione</th><th>Dettagli</th><th>Hash</th></tr>
+{% for e in voci %}<tr><td>{{ e.seq }}</td><td class="muted" style="white-space:nowrap">{{ e.ts[:19].replace('T',' ') }}</td><td>{{ e.actor }}</td>
+<td>{{ e.action }}</td><td style="font-size:12.5px;word-break:break-all">{{ e.payload }}</td><td class="muted" style="font-family:monospace">{{ e.hash[:10] }}…</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

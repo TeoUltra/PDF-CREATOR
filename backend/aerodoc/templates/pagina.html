@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="/">Progetti</a> › <a href="/progetti/{{ p.id }}">{{ p.name }}</a> › <a href="/progetti/{{ p.id }}/step/2">Step 2</a> ›</p>
+<h1>Pagina {{ pg.pagina }} <span class="muted">di {{ totale }}</span></h1>
+<p>{% if pg.pagina > 1 %}<a href="/progetti/{{ p.id }}/pagina/{{ pg.pagina - 1 }}">‹ precedente</a>{% endif %}
+   {% if pg.pagina < totale %} · <a href="/progetti/{{ p.id }}/pagina/{{ pg.pagina + 1 }}">successiva ›</a>{% endif %}</p>
+{% for f in flag %}<div class="flag"><span class="badge b-{{ f.gravita }}">{{ GRAVITA[f.gravita] }}</span> {{ f.messaggio }}
+  {% if f.dettagli.testo %}<small>«{{ f.dettagli.testo }}»</small>{% elif f.dettagli.esempio %}<small>«{{ f.dettagli.esempio }}»</small>{% endif %}</div>{% endfor %}
+{% for e in pg.errori %}<div class="msg err">{{ e }}</div>{% endfor %}
+<style>
+.pv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:12px}
+.imgwrap{position:relative;align-self:start;border:1px solid var(--line);background:#fff}.imgwrap img{width:100%;display:block}
+.box{position:absolute;border:2px solid;pointer-events:none}.box.tabella-nativo{border-color:#1f5fbf}.box.tabella-ocr{border-color:#7b3fbf;border-style:dashed}
+.box.immagine{border-color:#1e7a46}.box.flag{border-color:#b3261e;background:rgba(179,38,30,.12)}
+.legend span{font-size:12px;margin-right:10px}
+@media (max-width:800px){.pv{grid-template-columns:1fr}}
+</style>
+<p class="legend"><span style="color:#1f5fbf">▭ tabella (nativo)</span><span style="color:#7b3fbf">▭ tabella (OCR)</span><span style="color:#1e7a46">▭ immagine</span><span style="color:#b3261e">▭ blocco segnalato</span></p>
+<div class="pv">
+  <div class="imgwrap" id="iw"><img src="/progetti/{{ p.id }}/immagine/{{ pg.pagina }}" alt="Pagina {{ pg.pagina }}"></div>
+  <div>
+    <h2 style="margin-top:0">Testo nativo <span class="muted">({{ pg.nativo.parole if pg.nativo else 0 }} parole)</span></h2>
+    <pre>{{ pg.nativo.testo if pg.nativo else '—' }}</pre>
+    <h2>Testo OCR <span class="muted">({{ pg.ocr.parole if pg.ocr else 0 }} parole, confidenza {{ pg.ocr.confidenza_media if pg.ocr else '—' }})</span></h2>
+    <pre>{{ pg.ocr.testo if pg.ocr else '—' }}</pre>
+  </div>
+</div>
+<script>
+const boxes = {{ boxes|safe }};
+const iw = document.getElementById('iw');
+for (const o of boxes) {
+  const d = document.createElement('div'); d.className = 'box ' + o.c; d.title = o.t;
+  d.style.left = (o.b[0]*100)+'%'; d.style.top = (o.b[1]*100)+'%';
+  d.style.width = ((o.b[2]-o.b[0])*100)+'%'; d.style.height = ((o.b[3]-o.b[1])*100)+'%';
+  iw.appendChild(d);
+}
+</script>
+{% endblock %}

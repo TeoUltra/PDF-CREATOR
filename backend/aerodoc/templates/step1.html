@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="/">Progetti</a> › <a href="/progetti/{{ p.id }}">{{ p.name }}</a> ›</p>
+<h1>Step 1 – Estrazione</h1>
+<div class="grid" style="margin-bottom:16px">
+  <div class="stat"><b>{{ r.pagine_pdfium }}</b><span>Pagine (PDFium)</span></div>
+  <div class="stat"><b>{{ r.pagine_pdfplumber }}</b><span>Pagine (pdfplumber)</span></div>
+  <div class="stat"><b>{{ r.ocr.dpi }} dpi</b><span>OCR, lingua {{ r.ocr.lingua }}</span></div>
+  <div class="stat"><b>{{ r.versione_estrattore }}</b><span>Versione estrattore</span></div>
+</div>
+<p class="muted">Librerie: {% for k, v in r.librerie.items() %}{{ k }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}.
+<a href="/api/progetti/{{ p.id }}/step/1/report">Scarica il JSON completo</a></p>
+<div class="scroll"><table>
+<tr><th>Pagina</th><th>N. stampato</th><th>Parole nativo / OCR</th><th>Conf. OCR</th><th>Tabelle</th><th>Immagini</th><th>Avvertenze</th></tr>
+{% for pg in r.pagine %}{% set n = pg.nativo or {} %}{% set o = pg.ocr or {} %}
+<tr><td><a href="/progetti/{{ p.id }}/pagina/{{ pg.pagina }}">{{ pg.pagina }}</a>{% if pg.errori %} <span class="badge b-errore">errore</span>{% endif %}</td>
+<td>{{ n.numero_stampato or o.numero_stampato or '—' }}</td><td>{{ n.parole }} / {{ o.parole }}</td><td>{{ o.confidenza_media }}</td>
+<td>{{ (n.tabelle or [])|length }} / {{ (o.tabelle or [])|length }}</td><td>{{ (n.immagini or [])|length }}</td>
+<td>{% for w in n.avvertenze or [] %}<span class="badge b-avviso">{{ w.tipo }}</span> {% endfor %}</td></tr>
+{% endfor %}
+</table></div>
+<p class="muted">Le tabelle qui sono i candidati grezzi (nativo / griglie OCR). Lo Step 2 scarta gli schemi tecnici scambiati per tabelle.</p>
+{% endblock %}

@@ -15,3 +15,11 @@
 | D11 | Hosting MVP sul PC dell'utente con Docker Compose, API esposta solo su 127.0.0.1 | Uso personale; passaggio a un server UE in Fase 2 |
 | D12 | Sorgente EN → guida EN; interfaccia IT | Scelta dell'utente; gli n-gram funzionano bene nella stessa lingua |
 | D13 | Utente indicato dall'header `X-Utente` (nessun login nell'MVP) | Uso personale; autenticazione e ruoli in Fase 2 |
+| D14 | Interfaccia generata dal server (Jinja2), niente framework frontend per ora | Uso personale, meno componenti; da rivalutare per la vista affiancata dello Step 9 |
+| D15 | Coda dei lavori nel database (`SELECT … FOR UPDATE SKIP LOCKED`) invece di Procrastinate/Celery | Nessun servizio in più; lavori interrotti recuperati al riavvio del worker |
+| D16 | Testo nativo da PDFium; pdfplumber usato per tabelle e come secondo motore di controllo | Misurato sul campione: pdfplumber unisce le righe di colonne diverse e in un caso ha perso un paragrafo intero |
+| D17 | Tesseract con un thread per processo (`OMP_THREAD_LIMIT=1`), parallelismo sui processi | Con i thread condivisi: 6 minuti per pagina; così: meno di 1 secondo |
+| D18 | Le griglie trovate nell'immagine vengono rilette dall'OCR una per una, dopo aver cancellato le linee | Tesseract ignora il testo dentro le tabelle: senza questa rilettura il contenuto delle tabelle avrebbe avuto un solo canale |
+| D19 | Tabelle confrontate per area (sovrapposizione), non per numero; foto e grafici esclusi | Contare le tabelle generava 148 falsi allarmi su 300 pagine; ora 18, di cui 15 tabelle vere non riconosciute dal canale nativo |
+| D20 | Didascalie segnalate solo se il numero di figura manca del tutto dall'altro canale | I due canali spezzano le righe in modo diverso; il criterio precedente dava 77 falsi allarmi |
+| D21 | Campione di sviluppo: FAA-H-8083-31B, pagine 41-340 (pubblico dominio), riscaricabile con uno script | Nessun documento protetto nel repository, che è pubblico |

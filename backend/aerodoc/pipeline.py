@@ -41,6 +41,8 @@ STEPS: tuple[StepDef, ...] = (
     StepDef(10, "export", "Export", "deterministico", ALL),
 )
 OK_STATUSES = {"passed", "accepted"}
+STATUS_IT = {"pending": "da eseguire", "running": "in esecuzione", "passed": "verde",
+             "failed": "non superato", "accepted": "accettato con nota", "stale": "da rifare"}
 
 
 class PipelineError(Exception):
@@ -93,7 +95,7 @@ def can_start(session: Session, project: Project, step: int) -> tuple[bool, str]
     if idx > 0 and states[idx - 1].status not in OK_STATUSES:
         prev = states[idx - 1]
         return False, (f"Lo step {prev.step.number} ({prev.step.name}) deve essere verde "
-                       f"o accettato manualmente (stato attuale: {prev.status})")
+                       f"o accettato manualmente (stato attuale: {STATUS_IT[prev.status]})")
     return True, ""
 
 

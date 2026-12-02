@@ -14,20 +14,23 @@ def validate(data: dict) -> list[str]:
     if errors:
         return errors
     doc = data["documento"]
-    first, last = doc["intervallo_annotato"]
-    if not 1 <= first <= last <= doc["pagine_totali"]:
-        errors.append("documento/intervallo_annotato: fuori dal numero di pagine")
-    in_range = lambda p: first <= p <= last  # noqa: E731
+    annotated = set(doc["pagine_annotate"])
+    if any(not 1 <= p <= doc["pagine_totali"] for p in annotated):
+        errors.append("documento/pagine_annotate: pagina oltre il numero di pagine del documento")
+    in_range = lambda p: p in annotated  # noqa: E731
     seen = set()
     for pg in data["pagine"]:
         if not in_range(pg["pagina"]):
-            errors.append(f"pagine: pagina {pg['pagina']} fuori dall'intervallo annotato")
+            errors.append(f"pagine: pagina {pg['pagina']} non elencata in pagine_annotate")
         if pg["pagina"] in seen:
             errors.append(f"pagine: pagina {pg['pagina']} duplicata")
         seen.add(pg["pagina"])
     ids = [c["id"] for c in data["concetti"]]
     for dup in {i for i in ids if ids.count(i) > 1}:
         errors.append(f"concetti: id {dup} duplicato")
+    missing = annotated - seen
+    if missing:
+        errors.append(f"pagine: mancano le annotazioni delle pagine {sorted(missing)}")
     for c in data["concetti"]:
         errors += [f"concetti/{c['id']}: pagina {p} fuori intervallo" for p in c["pagine"] if not in_range(p)]
     return errors

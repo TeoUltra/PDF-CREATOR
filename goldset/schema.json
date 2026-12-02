@@ -2,25 +2,55 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Gold set AeroDoc: annotazione manuale di riferimento di un documento campione",
   "type": "object",
-  "required": ["documento", "pagine", "concetti", "valori_vietati"],
+  "required": [
+    "documento",
+    "pagine",
+    "concetti",
+    "valori_vietati"
+  ],
   "additionalProperties": false,
   "properties": {
     "documento": {
       "type": "object",
-      "required": ["file", "sha256", "pagine_totali", "intervallo_annotato", "lingua"],
+      "required": [
+        "file",
+        "sha256",
+        "pagine_totali",
+        "pagine_annotate",
+        "lingua"
+      ],
       "additionalProperties": false,
       "properties": {
-        "file": {"type": "string"},
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "pagine_totali": {"type": "integer", "minimum": 1},
-        "intervallo_annotato": {
-          "type": "array", "items": {"type": "integer", "minimum": 1},
-          "minItems": 2, "maxItems": 2,
-          "description": "Prima e ultima pagina annotata (incluse)"
+        "file": {
+          "type": "string"
         },
-        "lingua": {"type": "string"},
-        "annotato_da": {"type": "string"},
-        "note": {"type": "string"}
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "pagine_totali": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lingua": {
+          "type": "string"
+        },
+        "annotato_da": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "pagine_annotate": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Pagine annotate (non necessariamente consecutive). Le pagine non elencate non sono valutate."
+        }
       }
     },
     "pagine": {
@@ -28,31 +58,70 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["pagina", "tabelle", "immagini", "avvertenze"],
+        "required": [
+          "pagina",
+          "tabelle",
+          "avvertenze",
+          "figure",
+          "frasi_campione"
+        ],
         "additionalProperties": false,
         "properties": {
-          "pagina": {"type": "integer", "minimum": 1},
-          "vuota_intenzionale": {"type": "boolean", "default": false},
-          "tabelle": {"type": "integer", "minimum": 0},
-          "immagini": {"type": "integer", "minimum": 0},
-          "immagini_con_testo": {"type": "integer", "minimum": 0,
-            "description": "Immagini che contengono testo (etichette, callout)"},
-          "didascalie": {"type": "array", "items": {"type": "string"}},
+          "pagina": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "vuota_intenzionale": {
+            "type": "boolean",
+            "default": false
+          },
+          "tabelle": {
+            "type": "integer",
+            "minimum": 0
+          },
           "avvertenze": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["tipo", "inizio"],
+              "required": [
+                "tipo",
+                "inizio"
+              ],
               "additionalProperties": false,
               "properties": {
-                "tipo": {"enum": ["WARNING", "CAUTION", "NOTE"]},
-                "inizio": {"type": "string", "description": "Prime parole del testo, per l'allineamento"}
+                "tipo": {
+                  "enum": [
+                    "WARNING",
+                    "CAUTION",
+                    "NOTE"
+                  ]
+                },
+                "inizio": {
+                  "type": "string",
+                  "description": "Prime parole del testo, per l'allineamento"
+                }
               }
             }
           },
           "frasi_campione": {
-            "type": "array", "items": {"type": "string"},
-            "description": "2-3 frasi copiate esattamente: l'estrazione deve contenerle"
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "2-3 frasi copiate esattamente: l'estrazione deve contenerle",
+            "minItems": 1
+          },
+          "figure": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Numeri delle figure con didascalia sulla pagina, es. 2-23"
+          },
+          "testo_solo_in_immagine": {
+            "type": "boolean",
+            "default": false,
+            "description": "La pagina contiene testo leggibile solo come immagine (es. modulo scansionato)"
           }
         }
       }
@@ -62,17 +131,58 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "nome", "categoria", "pagine"],
+        "required": [
+          "id",
+          "nome",
+          "categoria",
+          "pagine"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id": {"type": "string", "pattern": "^C[0-9]{3,}$"},
-          "nome": {"type": "string"},
-          "sinonimi": {"type": "array", "items": {"type": "string"}},
-          "categoria": {"enum": ["sistema", "componente", "principio", "funzione", "indicazione", "avaria", "altro"]},
-          "pagine": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 1},
-          "capitolo_ata": {"type": "string", "pattern": "^[0-9]{2}(-[0-9]{2})?$"},
-          "modulo_part66": {"type": "string", "description": "Es. 11.4, 13.5"},
-          "critico": {"type": "boolean", "default": false}
+          "id": {
+            "type": "string",
+            "pattern": "^C[0-9]{3,}$"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "sinonimi": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoria": {
+            "enum": [
+              "sistema",
+              "componente",
+              "principio",
+              "funzione",
+              "indicazione",
+              "avaria",
+              "altro"
+            ]
+          },
+          "pagine": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1
+          },
+          "capitolo_ata": {
+            "type": "string",
+            "pattern": "^[0-9]{2}(-[0-9]{2})?$"
+          },
+          "modulo_part66": {
+            "type": "string",
+            "description": "Es. 11.4, 13.5"
+          },
+          "critico": {
+            "type": "boolean",
+            "default": false
+          }
         }
       }
     },
@@ -81,12 +191,29 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["valore", "tipo", "pagina"],
+        "required": [
+          "valore",
+          "tipo",
+          "pagina"
+        ],
         "additionalProperties": false,
         "properties": {
-          "valore": {"type": "string"},
-          "tipo": {"enum": ["valore_numerico", "limite_operativo", "coppia_serraggio", "part_number", "procedura"]},
-          "pagina": {"type": "integer", "minimum": 1}
+          "valore": {
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "valore_numerico",
+              "limite_operativo",
+              "coppia_serraggio",
+              "part_number",
+              "procedura"
+            ]
+          },
+          "pagina": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       }
     }

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AeroDoc{% endblock %}</title>
+{% if aggiorna %}<meta http-equiv="refresh" content="4">{% endif %}
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--muted:#5d6676;--line:#dde1e7;--accent:#1f5fbf;
+--ok:#1e7a46;--ok-bg:#e5f4ea;--err:#b3261e;--err-bg:#fbe9e7;--warn:#8a5a00;--warn-bg:#fff3d6;--info-bg:#e8eef9;--stale-bg:#eceef1}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#14213d;color:#fff;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:600}
+header form{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:13px}
+header input{padding:4px 6px;border-radius:4px;border:0;width:160px}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:4px 0 16px}h2{font-size:17px;margin:24px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#fafbfc}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-passed{background:var(--ok-bg);color:var(--ok)}.b-failed,.b-errore{background:var(--err-bg);color:var(--err)}
+.b-accepted,.b-avviso{background:var(--warn-bg);color:var(--warn)}.b-running,.b-info{background:var(--info-bg);color:var(--accent)}
+.b-pending,.b-stale{background:var(--stale-bg);color:var(--muted)}
+button,.btn{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondario{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+button:disabled{background:#b8c2d1;cursor:not-allowed}
+input[type=text],select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:100%}
+label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}.msg{padding:10px 14px;border-radius:6px;margin-bottom:14px}
+.msg.ok{background:var(--ok-bg);color:var(--ok)}.msg.err{background:var(--err-bg);color:var(--err)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px;width:160px}.bar i{display:block;height:100%;background:var(--accent)}
+.tabs a{margin-right:12px}a{color:var(--accent)}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;max-height:520px;overflow:auto;background:#fafbfc;border:1px solid var(--line);border-radius:6px;padding:10px;margin:0}
+.flag{margin:4px 0;font-size:13.5px}.flag small{color:var(--muted)}
+.scroll{overflow-x:auto}
+@media (max-width:700px){header form{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">AeroDoc</a>
+  <span class="muted" style="color:#c9d2e3">Produzione documentale Part-66 · MVP</span>
+  <form method="post" action="/utente">
+    <span>Utente:</span><input type="text" name="nome" value="{{ utente }}" aria-label="Nome utente">
+    <input type="hidden" name="ritorno" value="{{ request.url.path }}">
+    <button class="secondario" style="padding:3px 8px;background:#fff">Salva</button>
+  </form>
+</header>
+<main>
+{% if request.query_params.get('msg') %}<div class="msg ok">{{ request.query_params.get('msg') }}</div>{% endif %}
+{% if request.query_params.get('err') %}<div class="msg err">{{ request.query_params.get('err') }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

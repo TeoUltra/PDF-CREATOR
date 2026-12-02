@@ -1,7 +1,7 @@
 # Avvio locale (MVP, uso personale sul proprio PC):
 #   1. cp .env.example .env   e inserire la chiave master
 #   2. docker compose up -d --build
-#   3. API su http://localhost:8000/docs
+#   3. Aprire http://localhost:8000
 services:
   db:
     image: postgres:16
@@ -25,6 +25,17 @@ services:
     volumes: [blobs:/data/blobs]
     # Esposta solo sul PC locale, non sulla rete.
     ports: ["127.0.0.1:8000:8000"]
+
+  worker:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    command: ["python", "-m", "aerodoc.worker"]
+    depends_on: {api: {condition: service_started}}
+    environment:
+      AERODOC_DATABASE_URL: postgresql+psycopg://aerodoc:${AERODOC_DB_PASSWORD}@db:5432/aerodoc
+      AERODOC_MASTER_KEY: ${AERODOC_MASTER_KEY}
+      AERODOC_STORAGE_DIR: /data/blobs
+    volumes: [blobs:/data/blobs]
+    restart: unless-stopped
 
 volumes:
   dbdata:

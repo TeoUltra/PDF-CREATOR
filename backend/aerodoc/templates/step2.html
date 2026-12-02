@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="/">Progetti</a> › <a href="/progetti/{{ p.id }}">{{ p.name }}</a> ›</p>
+<h1>Step 2 – Verifica completezza <span class="badge {{ 'b-passed' if r.esito == 'verde' else 'b-failed' }}">{{ r.esito }}</span></h1>
+{% set m = r.riepilogo %}
+<div class="grid" style="margin-bottom:12px">
+  <div class="stat"><b>{{ m.pagine }}</b><span>Pagine</span></div>
+  <div class="stat"><b>{{ m.pagine_con_flag }}</b><span>Pagine con flag</span></div>
+  <div class="stat"><b style="color:var(--err)">{{ m.flag_per_gravita.errore }}</b><span>Errori (bloccanti)</span></div>
+  <div class="stat"><b style="color:var(--warn)">{{ m.flag_per_gravita.avviso }}</b><span>Avvisi</span></div>
+  <div class="stat"><b>{{ m.parole_nativo }} / {{ m.parole_ocr }}</b><span>Parole nativo / OCR</span></div>
+  <div class="stat"><b>{{ m.tabelle_nativo }} / {{ m.tabelle_ocr }}</b><span>Tabelle nativo / OCR</span></div>
+  <div class="stat"><b>{{ m.immagini }}</b><span>Immagini</span></div>
+  <div class="stat"><b>{{ m.avvertenze }}</b><span>Avvertenze</span></div>
+</div>
+{% if m.flag_per_codice %}<div class="card"><b>Flag per tipo:</b>
+  {% for k, v in m.flag_per_codice.items() %}<span class="badge b-info" style="margin:2px">{{ k }} {{ v }}</span>{% endfor %}</div>{% endif %}
+{% for f in r.flag_documento %}<div class="msg err">{{ f.messaggio }}: {{ f.dettagli }}</div>{% endfor %}
+<p class="tabs">Mostra:
+  <a href="?filtro=errori" {% if filtro=='errori' %}style="font-weight:700"{% endif %}>solo errori</a>
+  <a href="?filtro=flag" {% if filtro=='flag' %}style="font-weight:700"{% endif %}>pagine con flag</a>
+  <a href="?filtro=tutte" {% if filtro=='tutte' %}style="font-weight:700"{% endif %}>tutte</a>
+  · <a href="/api/progetti/{{ p.id }}/step/2/report">Scarica JSON</a></p>
+<div class="scroll"><table>
+<tr><th>Pagina</th><th>Metriche</th><th>Flag</th></tr>
+{% for pg in pagine %}{% set mm = pg.metriche %}
+<tr><td><a href="/progetti/{{ p.id }}/pagina/{{ pg.pagina }}"><b>{{ pg.pagina }}</b></a><br><span class="muted">{{ mm.numero_stampato or '' }}</span></td>
+<td class="muted" style="font-size:12.5px;white-space:nowrap">{% if mm %}parole {{ mm.parole_nativo }}/{{ mm.parole_ocr }} · copertura {{ (mm.copertura*100)|round(1) }}%<br>conf. OCR {{ mm.confidenza_ocr }} · tab {{ mm.tabelle_nativo }}/{{ mm.tabelle_ocr }} · img {{ mm.immagini }}{% endif %}</td>
+<td>{% for f in pg.flag %}<div class="flag"><span class="badge b-{{ f.gravita }}">{{ GRAVITA[f.gravita] }}</span> {{ f.messaggio }}
+  {% if f.dettagli.testo %}<br><small>«{{ f.dettagli.testo }}»</small>{% elif f.dettagli.esempio %}<br><small>«{{ f.dettagli.esempio }}»</small>
+  {% elif f.dettagli %}<br><small>{% for k, v in f.dettagli.items() if k != 'bbox' %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</small>{% endif %}</div>
+{% else %}<span class="muted">nessuno</span>{% endfor %}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">Nessuna pagina per questo filtro.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

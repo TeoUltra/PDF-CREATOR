@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     enabled_modes: list[str] = ["B"]
     # Nota minima richiesta per accettare manualmente uno step non verde.
     min_override_note_chars: int = 20
+    # Processi paralleli per l'OCR (0 = automatico, fino a 8).
+    ocr_workers: int = 0
+    # Nome mostrato nell'interfaccia se l'utente non ne indica uno.
+    local_user: str = "utente-locale"
 
 
 @lru_cache

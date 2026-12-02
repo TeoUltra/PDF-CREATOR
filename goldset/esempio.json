@@ -3,17 +3,17 @@
     "file": "esempio.pdf",
     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
     "pagine_totali": 300,
-    "intervallo_annotato": [41, 42],
+    "pagine_annotate": [41, 42],
     "lingua": "en",
     "annotato_da": "Esempio",
-    "note": "File illustrativo: sostituire con l'annotazione del documento campione reale"
+    "note": "File illustrativo: vedere campione-faa-airframe.json per un gold set reale"
   },
   "pagine": [
-    {"pagina": 41, "tabelle": 1, "immagini": 1, "immagini_con_testo": 1,
-     "didascalie": ["Figure 3-2 Hydraulic system schematic"],
+    {"pagina": 41, "tabelle": 1, "figure": ["3-2"],
      "avvertenze": [{"tipo": "WARNING", "inizio": "Release hydraulic pressure before"}],
      "frasi_campione": ["The green system is pressurized by the engine-driven pump."]},
-    {"pagina": 42, "vuota_intenzionale": true, "tabelle": 0, "immagini": 0, "avvertenze": []}
+    {"pagina": 42, "vuota_intenzionale": true, "tabelle": 0, "figure": [], "avvertenze": [],
+     "frasi_campione": ["This page intentionally left blank"]}
   ],
   "concetti": [
     {"id": "C001", "nome": "Engine-driven hydraulic pump", "sinonimi": ["EDP"],

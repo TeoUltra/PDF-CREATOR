@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }} – AeroDoc{% endblock %}
+{% block content %}
+<p class="muted"><a href="/">Progetti</a> ›</p>
+<h1>{{ p.name }}</h1>
+<div class="grid" style="margin-bottom:16px">
+  <div class="stat"><b>{{ p.mode }}</b><span>Modalità</span></div>
+  <div class="stat"><b>{{ p.source_language|upper }} → {{ p.target_language|upper }}</b><span>Lingue</span></div>
+  <div class="stat"><b style="font-size:14px;word-break:break-all">{{ doc.filename if doc else '—' }}</b><span>{% if doc %}{{ (doc.size_bytes/1048576)|round(1) }} MB · SHA-256 {{ doc.sha256[:12] }}…{% else %}Nessun sorgente{% endif %}</span></div>
+  <div class="stat"><b><a href="/progetti/{{ p.id }}/registro">Registro</a></b><span>Log non modificabile</span></div>
+</div>
+<h2>Pipeline</h2>
+<div class="scroll"><table>
+<tr><th>Step</th><th>Stato</th><th>Esito</th><th>Azioni</th></tr>
+{% for r in righe %}{% set s = r.s %}
+<tr>
+  <td><b>{{ s.step.number }}. {{ s.step.name }}</b><br><span class="muted">{{ s.step.kind }}{% if s.run %} · tentativo {{ s.run.attempt }}{% endif %}</span></td>
+  <td><span class="badge b-{{ s.status }}">{{ STATI[s.status] }}</span>
+    {% if r.avanzamento and r.avanzamento.totale %}<div class="bar"><i style="width:{{ (100*r.avanzamento.fatti/r.avanzamento.totale)|round }}%"></i></div>
+    <span class="muted">{{ r.avanzamento.fatti }} / {{ r.avanzamento.totale }}</span>{% elif s.status == 'running' %}<div class="muted">in coda…</div>{% endif %}</td>
+  <td style="font-size:13px">
+    {% if s.run and s.run.summary %}{% set m = s.run.summary %}
+      {% if m.errore %}<span style="color:var(--err)">{{ m.errore }}</span>
+      {% elif s.step.number == 1 %}{{ m.pagine }} pagine · {{ m.parole_nativo }} parole native · {{ m.parole_ocr }} OCR · {{ m.durata_s }} s
+        {% if m.pagine_con_errori %}<br><span style="color:var(--err)">{{ m.pagine_con_errori }} pagine con errori</span>{% endif %}
+      {% elif s.step.number == 2 %}{{ m.pagine_con_flag }} pagine con flag ·
+        <span style="color:var(--err)">{{ m.flag_per_gravita.errore }} errori</span> ·
+        <span style="color:var(--warn)">{{ m.flag_per_gravita.avviso }} avvisi</span>{% endif %}
+    {% endif %}
+    {% if s.run and s.run.override_note %}<div class="muted" style="margin-top:4px">Nota di {{ s.run.override_by }}: «{{ s.run.override_note }}»</div>{% endif %}
+  </td>
+  <td>
+    {% if s.run and s.run.report_sha256 and s.step.number in (1,2) %}<a class="btn secondario" style="background:#fff;color:var(--accent);border:1px solid var(--accent);padding:5px 10px" href="/progetti/{{ p.id }}/step/{{ s.step.number }}">Report</a>{% endif %}
+    {% if r.avviabile %}
+      <form method="post" action="/progetti/{{ p.id }}/step/{{ s.step.number }}/avvia" style="display:inline">
+        <button>{{ 'Riesegui' if s.run else 'Avvia' }}</button></form>
+    {% elif s.status != 'running' %}<span class="muted">{{ r.motivo }}</span>{% endif %}
+    {% if s.status == 'failed' and s.run.report_sha256 %}
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">Accetta con nota motivata</summary>
+        <form method="post" action="/progetti/{{ p.id }}/step/{{ s.step.number }}/accetta">
+          <textarea name="nota" rows="3" minlength="{{ min_nota }}" required placeholder="Perché questo esito è accettabile? (almeno {{ min_nota }} caratteri)"></textarea>
+          <button style="margin-top:6px">Accetta e registra</button>
+        </form></details>
+    {% endif %}
+  </td>
+</tr>{% endfor %}
+</table></div>
+{% if aggiorna %}<p class="muted">La pagina si aggiorna da sola mentre uno step è in esecuzione.</p>{% endif %}
+{% endblock %}
