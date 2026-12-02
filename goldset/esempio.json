@@ -1,0 +1,26 @@
+{
+  "documento": {
+    "file": "esempio.pdf",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pagine_totali": 300,
+    "intervallo_annotato": [41, 42],
+    "lingua": "en",
+    "annotato_da": "Esempio",
+    "note": "File illustrativo: sostituire con l'annotazione del documento campione reale"
+  },
+  "pagine": [
+    {"pagina": 41, "tabelle": 1, "immagini": 1, "immagini_con_testo": 1,
+     "didascalie": ["Figure 3-2 Hydraulic system schematic"],
+     "avvertenze": [{"tipo": "WARNING", "inizio": "Release hydraulic pressure before"}],
+     "frasi_campione": ["The green system is pressurized by the engine-driven pump."]},
+    {"pagina": 42, "vuota_intenzionale": true, "tabelle": 0, "immagini": 0, "avvertenze": []}
+  ],
+  "concetti": [
+    {"id": "C001", "nome": "Engine-driven hydraulic pump", "sinonimi": ["EDP"],
+     "categoria": "componente", "pagine": [41], "capitolo_ata": "29-11",
+     "modulo_part66": "11.11", "critico": true}
+  ],
+  "valori_vietati": [
+    {"valore": "3000 psi", "tipo": "limite_operativo", "pagina": 41}
+  ]
+}
