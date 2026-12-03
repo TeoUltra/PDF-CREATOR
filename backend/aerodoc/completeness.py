@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from .extraction import tokens
 
-CHECKER_VERSION = "1.0"
+CHECKER_VERSION = "1.1"
 
 
 @dataclass(frozen=True)
@@ -50,6 +50,9 @@ MESSAGGI = {
     "DIDASCALIE_DIVERSE": "Didascalie diverse tra i due canali",
     "AVVERTENZE_DIVERSE": "WARNING / CAUTION / NOTE diverse tra i due canali",
     "NUMERAZIONE": "Salto nella numerazione stampata delle pagine",
+    "DOCUMENTO_SENZA_TESTO": ("Il PDF non contiene testo estraibile nella maggior parte delle pagine "
+                              "(scansione o file creato con \"Stampa in PDF\"): tutto il contenuto "
+                              "dipende dall'OCR. Se possibile usa il file originale"),
 }
 
 _BLANK_RE = re.compile(r"intentionally\s+(left\s+)?blank|lasciata\s+intenzionalmente\s+(in\s+)?bianc", re.I)
@@ -168,12 +171,14 @@ def _check_page(p: dict, s: Soglie) -> tuple[list[Flag], dict]:
 
     in_image_missing = [w for w in reliable if any(_inside(w[1:5], b) for b in images) and not found(w[0])]
     body = [w for w in reliable if not any(_inside(w[1:5], b) for b in images)]
-    if len(in_image_missing) >= s.testo_in_immagine_min:
+    # Senza testo nativo tutti i confronti per elemento sono conseguenze dello stesso
+    # problema (già segnalato da SOLO_OCR/ILLEGGIBILE): non si ripetono.
+    no_native_text = any(f.codice in ("SOLO_OCR", "ILLEGGIBILE") for f in flags)
+    if len(in_image_missing) >= s.testo_in_immagine_min and not no_native_text:
         flags.append(Flag("TESTO_IN_IMMAGINE", "avviso", n, {
             "parole": len(in_image_missing),
             "esempio": " ".join(w[0] for w in in_image_missing[:20])}))
 
-    no_native_text = any(f.codice in ("SOLO_OCR", "ILLEGGIBILE") for f in flags)
     covered = _covered_by_sequence(body, nat["testo"])
     runs, cur = [], []
     for w, ok in zip(body, covered):
@@ -196,7 +201,7 @@ def _check_page(p: dict, s: Soglie) -> tuple[list[Flag], dict]:
             "bbox": [min(w[1] for w in r), min(w[2] for w in r), max(w[3] for w in r), max(w[4] for w in r)]}))
 
     coverage = (sum(1 for w in body if found(w[0])) / len(body)) if body else 1.0
-    if body and len(body) >= 20 and coverage < s.copertura_min and not runs:
+    if body and len(body) >= 20 and coverage < s.copertura_min and not runs and not no_native_text:
         flags.append(Flag("COPERTURA_BASSA", "avviso", n, {"copertura": round(coverage, 3)}))
 
     # --- tabelle, immagini, didascalie, avvertenze
@@ -224,11 +229,11 @@ def _check_page(p: dict, s: Soglie) -> tuple[list[Flag], dict]:
     # come persa solo se il suo numero non compare affatto nel testo dell'altro canale.
     only_n = sorted({c for c in cap_n if not _mentions(ocr["testo"], c)})
     only_o = sorted({c for c in cap_o if not _mentions(nat["testo"], c)})
-    if only_n or only_o:
+    if (only_n or only_o) and not no_native_text:
         flags.append(Flag("DIDASCALIE_DIVERSE", "avviso", n, {"solo_nativo": only_n, "solo_ocr": only_o}))
     w_n = Counter(w["tipo"] for w in nat["avvertenze"])
     w_o = Counter(w["tipo"] for w in ocr["avvertenze"])
-    if w_n != w_o:
+    if w_n != w_o and not no_native_text:
         flags.append(Flag("AVVERTENZE_DIVERSE", "errore", n, {"nativo": dict(w_n), "ocr": dict(w_o)}))
 
     metrics = {
@@ -276,6 +281,12 @@ def check(extraction: dict, soglie: Soglie | None = None) -> dict:
     for p in extraction["pagine"]:
         f, m = _check_page(p, s)
         pages.append({"pagina": p["pagina"], "metriche": m, "flag": [x.as_dict() for x in f]})
+    no_text = sum(1 for pg in pages if any(f["codice"] in ("SOLO_OCR", "ILLEGGIBILE") for f in pg["flag"]))
+    with_content = sum(1 for pg in pages if not any(
+        f["codice"] in ("PAGINA_VUOTA", "PAGINA_BIANCA_INTENZIONALE") for f in pg["flag"]))
+    if with_content and no_text / with_content >= 0.5:
+        doc_flags.append(Flag("DOCUMENTO_SENZA_TESTO", "errore", None,
+                              {"pagine_senza_testo": no_text, "pagine_con_contenuto": with_content}))
     for f in _check_numbering(pages):
         next(pg for pg in pages if pg["pagina"] == f.pagina)["flag"].append(f.as_dict())
 

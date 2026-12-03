@@ -47,3 +47,22 @@ Evoluzione dei falsi allarmi durante la taratura: 263 → 87 → 40 flag su 300 
 - Il campione FAA contiene pochissime avvertenze WARNING/CAUTION (2 su 300 pagine): il riconoscimento è
   coperto dai test sintetici, ma va misurato anche sul tuo manuale.
 - Il gold set è stato annotato da Claude leggendo le immagini delle pagine: va verificato da una persona.
+
+## Campione dell'utente: estratto di manuale A109 (100 pagine, verifica 1.1)
+
+Il file non è versionato (materiale di terzi). È stato creato con "Microsoft: Print To PDF",
+che ha eliminato lo strato di testo: il canale nativo è vuoto su tutte le pagine.
+
+| Misura | Valore |
+|---|---|
+| Durata Step 1 (4 core) | 77 s |
+| Parole nativo / OCR | 0 / 26.388 |
+| Confidenza OCR mediana | 93 (75,5% delle parole ≥ 80) |
+| Flag con verifica 1.0 | 354 (112 errori) |
+| Flag con verifica 1.1 | 120 (108 errori): 98 SOLO_OCR, 9 TABELLA_SOLO_OCR, 9 NUMERAZIONE, 1 DOCUMENTO_SENZA_TESTO |
+
+Verifica 1.1: su una pagina già segnalata come SOLO_OCR o ILLEGGIBILE non si ripetono
+TESTO_IN_IMMAGINE, COPERTURA_BASSA, DIDASCALIE_DIVERSE e AVVERTENZE_DIVERSE (sono
+conseguenze dello stesso problema); si aggiunge il flag di documento DOCUMENTO_SENZA_TESTO
+quando almeno metà delle pagine con contenuto non ha testo nativo. Campione FAA invariato:
+40 flag, 0 elementi del gold set mancanti senza flag.

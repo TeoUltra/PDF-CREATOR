@@ -61,8 +61,23 @@ def test_testo_dentro_immagine_segnalato_non_bloccante():
 
 
 def test_pagina_scansionata_solo_ocr():
-    rep = check(doc(page(native_text="", nativo__parole=0)))
+    # Una pagina scansionata in un documento per il resto nativo: flag sulla pagina,
+    # nessun flag di documento.
+    rep = check(doc(page(1), page(2), page(3, native_text="", nativo__parole=0)))
     assert codes(rep) == ["SOLO_OCR"]
+
+
+def test_documento_senza_testo_non_ripete_i_flag_derivati():
+    # PDF creato con "Stampa in PDF": nessun testo nativo. Avvertenze e didascalie
+    # trovate dall'OCR non generano flag aggiuntivi: basta SOLO_OCR per pagina
+    # più un flag di documento.
+    pages = [page(i, native_text="", nativo__parole=0,
+                  ocr__avvertenze=[{"tipo": "WARNING", "testo": "x"}],
+                  ocr__didascalie=[{"numero": "12", "testo": "Figure 12"}])
+             for i in (1, 2)]
+    rep = check(doc(*pages))
+    assert codes(rep) == ["SOLO_OCR", "SOLO_OCR", "DOCUMENTO_SENZA_TESTO"]
+    assert rep["esito"] == "rosso"
 
 
 def test_pagina_illeggibile():
