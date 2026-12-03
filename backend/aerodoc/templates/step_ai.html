@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="/">Progetti</a> › <a href="/progetti/{{ p.id }}">{{ p.name }}</a> ›</p>
+<h1>Step {{ step }} – {{ 'Lista di controllo (trascrizione e concetti)' if step == 3 else 'Riscrittura' }}
+  <span class="badge {{ 'b-passed' if r.esito == 'verde' else 'b-failed' }}">{{ r.esito }}</span></h1>
+{% set m = r.riepilogo %}{% set c = r.consumo %}
+<div class="grid" style="margin-bottom:12px">
+  <div class="stat"><b>{{ m.pagine }}</b><span>Pagine</span></div>
+  {% if step == 3 %}
+  <div class="stat"><b>{{ m.blocchi }}</b><span>Blocchi trascritti</span></div>
+  <div class="stat"><b>{{ m.concetti }}</b><span>Concetti</span></div>
+  {% else %}
+  <div class="stat"><b>{{ m.blocchi_riscritti }}</b><span>Blocchi riscritti</span></div>
+  <div class="stat"><b>{{ ((m.variazione_media or 0)*100)|round|int }}%</b><span>Testo cambiato (media)</span></div>
+  <div class="stat"><b>{{ m.pagine_rifatte }}</b><span>Pagine rifatte</span></div>
+  {% endif %}
+  <div class="stat"><b style="color:var(--err)">{{ m.flag_per_gravita.errore }}</b><span>Errori (bloccanti)</span></div>
+  <div class="stat"><b style="color:var(--warn)">{{ m.flag_per_gravita.avviso }}</b><span>Avvisi</span></div>
+  <div class="stat"><b>$ {{ '%.2f'|format(c.costo_usd) }}</b><span>{{ c.chiamate }} chiamate · {{ c.token_input + c.token_cache_lettura }} / {{ c.token_output }} token</span></div>
+</div>
+<p class="muted">Modello: {{ r.modello }}{% if c.modelli %} (risposte da: {% for k, v in c.modelli.items() %}{{ k }} ×{{ v }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}
+{% if r.secondo_passaggio %} · Secondo modello: {{ r.secondo_passaggio }}{% endif %}</p>
+{% if m.flag_per_codice %}<div class="card"><b>Flag per tipo:</b>
+  {% for k, v in m.flag_per_codice.items() %}<span class="badge b-info" style="margin:2px">{{ k }} {{ v }}</span>{% endfor %}</div>{% endif %}
+<p class="tabs">Mostra:
+  <a href="?filtro=errori" {% if filtro=='errori' %}style="font-weight:700"{% endif %}>solo errori</a>
+  <a href="?filtro=flag" {% if filtro=='flag' %}style="font-weight:700"{% endif %}>pagine con flag</a>
+  <a href="?filtro=tutte" {% if filtro=='tutte' %}style="font-weight:700"{% endif %}>tutte</a>
+  · <a href="/api/progetti/{{ p.id }}/step/{{ step }}/report">Scarica JSON</a></p>
+<div class="scroll"><table>
+<tr><th>Pagina</th><th>Contenuto</th><th>Flag</th></tr>
+{% for pg in pagine %}
+<tr><td><a href="/progetti/{{ p.id }}/confronto/{{ pg.pagina }}"><b>{{ pg.pagina }}</b></a><br><span class="muted">{{ pg.tipo_pagina }}</span></td>
+<td class="muted" style="font-size:12.5px">{{ pg.blocchi|length }} blocchi{% if step == 3 and pg.metriche and pg.metriche.copertura is not none %} · copertura {{ (pg.metriche.copertura*100)|round|int }}% ({{ pg.metriche.canale }}){% endif %}
+  {% if step == 4 %}{% set rs = pg.blocchi|selectattr('riscritto')|list %}{% if rs %} · cambiato {{ ((rs|sum(attribute='variazione'))/(rs|length)*100)|round|int }}%{% endif %}{% endif %}</td>
+<td>{% for f in pg.flag %}<div class="flag"><span class="badge b-{{ f.gravita }}">{{ GRAVITA[f.gravita] }}</span> {{ f.messaggio }}{% if f.blocco %} ({{ f.blocco }}){% endif %}
+  {% if f.dettagli %}<br><small>{% for k, v in f.dettagli.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</small>{% endif %}</div>
+{% else %}<span class="muted">nessuno</span>{% endfor %}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">Nessuna pagina per questo filtro.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

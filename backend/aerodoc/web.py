@@ -13,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import api, audit, completeness, extraction, pipeline, steps
+from . import api, audit, completeness, extraction, pipeline, revision, steps
 from .config import get_settings
 from .db import get_session
 from .models import AuditEntry, Document, Project
@@ -55,7 +55,7 @@ def _decrypted(digest: str) -> bytes:
 def home(request: Request, session: Session = Depends(get_session)):
     projects = session.execute(select(Project).order_by(Project.created_at.desc())).scalars().all()
     return render(request, "home.html", progetti=projects,
-                  modalita_attive=get_settings().enabled_modes)
+                  modalita_attive=get_settings().enabled_modes, dichiarazione=api.DICHIARAZIONE)
 
 
 @app.post("/utente")
@@ -68,15 +68,21 @@ def set_user(nome: str = Form(...), ritorno: str = Form("/")):
 @app.post("/progetti")
 async def web_create(request: Request, file: UploadFile, nome: str = Form(...),
                      modalita: str = Form(...), lingua_sorgente: str = Form("en"),
-                     lingua_output: str = Form("en"), session: Session = Depends(get_session),
+                     lingua_output: str = Form("en"), licenza: UploadFile | None = None,
+                     dichiaro: str = Form(""), session: Session = Depends(get_session),
                      store: BlobStore = Depends(api.blobstore)):
     who = web_user(request)
     data = await file.read(api.MAX_PDF_BYTES + 1)
     if not data.startswith(b"%PDF-"):
         return back("/", err="Il file caricato non è un PDF")
+    lic = await licenza.read(api.MAX_PDF_BYTES + 1) if licenza is not None and licenza.filename else b""
+    if modalita == "A" and (not dichiaro or not lic):
+        return back("/", err="Modalità A: servono la dichiarazione dei diritti e il file della licenza")
     try:
         p = api.create(session, api.ProjectIn(name=nome, mode=modalita, source_language=lingua_sorgente,
                                               target_language=lingua_output), who)
+        if modalita == "A":
+            api.save_license(session, p, lic, licenza.filename, True, who, store)
         api.save_source(session, p, data, file.filename, who, store)
     except HTTPException as e:
         session.rollback()
@@ -85,7 +91,8 @@ async def web_create(request: Request, file: UploadFile, nome: str = Form(...),
 
 
 @app.get("/progetti/{project_id}", response_class=HTMLResponse)
-def dashboard(request: Request, project_id: uuid.UUID, session: Session = Depends(get_session)):
+def dashboard(request: Request, project_id: uuid.UUID, session: Session = Depends(get_session),
+              store: BlobStore = Depends(api.blobstore)):
     p = api._project(session, project_id)
     doc = session.execute(select(Document).where(Document.project_id == p.id,
                                                  Document.role == "source")).scalar_one_or_none()
@@ -93,13 +100,16 @@ def dashboard(request: Request, project_id: uuid.UUID, session: Session = Depend
     rows = []
     for st in states:
         ok, why = pipeline.can_start(session, p, st.step.number)
-        implemented = st.step.number in steps.IMPLEMENTED
+        implemented = st.step.number in steps.implemented(p.mode)
         rows.append({"s": st, "avviabile": ok and implemented,
                      "motivo": why if implemented else "Disponibile nelle prossime fasi",
                      "avanzamento": api._progress(session, st.run)})
     running = any(r["s"].status == "running" for r in rows)
+    stima = steps.cost_estimate(session, p, store) if p.mode == "A" else None
+    spesa = round(sum((st.run.summary or {}).get("costo_usd", 0) or 0 for st in states if st.run), 4)
     return render(request, "dashboard.html", p=p, doc=doc, righe=rows, aggiorna=running,
-                  min_nota=get_settings().min_override_note_chars)
+                  min_nota=get_settings().min_override_note_chars, stima=stima, spesa=spesa,
+                  licenza=steps.license_document(session, p), con_report=REPORT_VIEWS)
 
 
 @app.post("/progetti/{project_id}/step/{step}/avvia")
@@ -141,6 +151,64 @@ def step2_view(request: Request, project_id: uuid.UUID, filtro: str = "flag",
     elif filtro == "flag":
         pages = [pg for pg in pages if pg["flag"]]
     return render(request, "step2.html", p=p, r=rep, pagine=pages, filtro=filtro)
+
+
+REPORT_VIEWS = (1, 2, 3, 4)
+
+
+@app.get("/progetti/{project_id}/step/{step}", response_class=HTMLResponse)
+def ai_step_view(request: Request, project_id: uuid.UUID, step: int, filtro: str = "flag",
+                 session: Session = Depends(get_session), store: BlobStore = Depends(api.blobstore)):
+    if step not in (3, 4):
+        raise HTTPException(404, "Report non disponibile")
+    p = api._project(session, project_id)
+    rep = api.load_report(session, p, step, store)
+    pages = rep["pagine"]
+    if filtro == "errori":
+        pages = [pg for pg in pages if any(f["gravita"] == "errore" for f in pg["flag"])]
+    elif filtro == "flag":
+        pages = [pg for pg in pages if pg["flag"]]
+    return render(request, "step_ai.html", p=p, r=rep, step=step, pagine=pages, filtro=filtro)
+
+
+def _diff_html(orig: str, new: str) -> str:
+    """Testo riscritto con evidenziate le parole cambiate rispetto all'originale."""
+    import difflib
+    from markupsafe import escape
+    a, b = orig.split(), new.split()
+    out = []
+    for op, _, _, j1, j2 in difflib.SequenceMatcher(None, [w.lower() for w in a], [w.lower() for w in b],
+                                                    autojunk=False).get_opcodes():
+        chunk = " ".join(str(escape(w)) for w in b[j1:j2])
+        if chunk:
+            out.append(chunk if op == "equal" else f"<mark>{chunk}</mark>")
+    return " ".join(out)
+
+
+@app.get("/progetti/{project_id}/confronto/{page_no}", response_class=HTMLResponse)
+def compare_view(request: Request, project_id: uuid.UUID, page_no: int,
+                 session: Session = Depends(get_session), store: BlobStore = Depends(api.blobstore)):
+    p = api._project(session, project_id)
+    s3 = api.load_report(session, p, 3, store)
+    tr = next((pg for pg in s3["pagine"] if pg["pagina"] == page_no), None)
+    if tr is None:
+        raise HTTPException(404, "Pagina non trovata")
+    rw = None
+    try:
+        s4 = api.load_report(session, p, 4, store)
+        rw = next((pg for pg in s4["pagine"] if pg["pagina"] == page_no), None)
+    except HTTPException:
+        pass
+    righe = []
+    nuovi = {b["id"]: b for b in (rw or {}).get("blocchi", [])}
+    for b in tr["blocchi"]:
+        n = nuovi.get(b["id"])
+        righe.append({"b": b, "nuovo": n,
+                      "diff": _diff_html(b["testo"], n["testo"]) if n and n.get("riscritto") else None})
+    pagine = [pg["pagina"] for pg in s3["pagine"]]
+    i = pagine.index(page_no)
+    return render(request, "confronto.html", p=p, tr=tr, rw=rw, righe=righe,
+                  prec=pagine[i - 1] if i else None, succ=pagine[i + 1] if i + 1 < len(pagine) else None)
 
 
 @app.get("/progetti/{project_id}/pagina/{page_no}", response_class=HTMLResponse)

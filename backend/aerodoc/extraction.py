@@ -293,3 +293,23 @@ def render_png(pdf_bytes: bytes, page_no: int, dpi: int = 110) -> bytes:
         return buf.getvalue()
     finally:
         doc.close()
+
+
+def render_for_ai(pdf_bytes: bytes, page_numbers: list[int], long_side_px: int = 1568) -> dict[int, bytes]:
+    """Immagini JPEG delle pagine per i modelli AI (lato lungo ~1568 px, il massimo utile).
+
+    PDFium non è thread-safe: si rende tutto qui, in sequenza, prima delle chiamate parallele.
+    """
+    out: dict[int, bytes] = {}
+    doc = pdfium.PdfDocument(io.BytesIO(pdf_bytes))
+    try:
+        for n in page_numbers:
+            page = doc[n - 1]
+            w, h = page.get_size()
+            img = page.render(scale=long_side_px / max(w, h)).to_pil().convert("RGB")
+            buf = io.BytesIO()
+            img.save(buf, format="JPEG", quality=85)
+            out[n] = buf.getvalue()
+    finally:
+        doc.close()
+    return out

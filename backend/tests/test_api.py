@@ -1,4 +1,6 @@
 import pytest
+
+from aerodoc.config import get_settings
 from fastapi.testclient import TestClient
 
 from aerodoc.api import app
@@ -30,8 +32,9 @@ def test_flusso_base(client):
     assert client.get("/api/log/verifica").json()["integro"] is True
 
 
-def test_modalita_a_non_disponibile_nell_mvp(client):
-    r = client.post("/api/progetti", json={"name": "X", "mode": "A"})
+def test_modalita_disattivata(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "enabled_modes", ["A"])
+    r = client.post("/api/progetti", json={"name": "X", "mode": "B"})
     assert r.status_code == 422 and "non è disponibile" in r.text
 
 

@@ -112,6 +112,53 @@ def save_source(session: Session, p: Project, data: bytes, filename: str | None,
     return doc
 
 
+LICENSE_TYPES = {b"%PDF-": "application/pdf", b"\x89PNG": "image/png", b"\xff\xd8\xff": "image/jpeg"}
+DICHIARAZIONE = ("Dichiaro di essere titolare dei diritti sul documento sorgente, o di avere una "
+                 "licenza che ne consente revisione, riformattazione, traduzione e rebranding.")
+
+
+@app.post("/api/progetti/{project_id}/licenza", status_code=201)
+async def upload_license(project_id: uuid.UUID, file: UploadFile, dichiaro: bool = False,
+                         session: Session = Depends(get_session), who: str = Depends(actor),
+                         store: BlobStore = Depends(blobstore)):
+    data = await file.read(MAX_PDF_BYTES + 1)
+    doc = save_license(session, _project(session, project_id), data, file.filename, dichiaro, who, store)
+    return {"id": str(doc.id), "sha256": doc.sha256}
+
+
+def save_license(session: Session, p: Project, data: bytes, filename: str | None, declared: bool,
+                 who: str, store: BlobStore) -> Document:
+    if p.mode != "A":
+        raise HTTPException(409, "La licenza si carica solo nei progetti in Modalità A")
+    if not declared:
+        raise HTTPException(422, "Serve la dichiarazione di titolarità dei diritti")
+    if steps.license_document(session, p) is not None:
+        raise HTTPException(409, "Il progetto ha già una licenza")
+    if len(data) > MAX_PDF_BYTES:
+        raise HTTPException(413, "File troppo grande (massimo 200 MB)")
+    if not any(data.startswith(m) for m in LICENSE_TYPES):
+        raise HTTPException(415, "La licenza deve essere un PDF o un'immagine (PNG, JPG)")
+    digest = store.put(data)
+    doc = Document(project_id=p.id, role="license", filename=(filename or "licenza")[:500],
+                   sha256=digest, size_bytes=len(data))
+    session.add(doc)
+    session.flush()
+    audit.append(session, who, "license.declare",
+                 {"document_id": str(doc.id), "sha256": digest, "size_bytes": len(data),
+                  "dichiarazione": DICHIARAZIONE}, project_id=p.id)
+    session.commit()
+    return doc
+
+
+@app.get("/api/progetti/{project_id}/stima-costi")
+def api_cost_estimate(project_id: uuid.UUID, session: Session = Depends(get_session),
+                      store: BlobStore = Depends(blobstore)):
+    est = steps.cost_estimate(session, _project(session, project_id), store)
+    if est is None:
+        raise HTTPException(409, "La stima è disponibile dopo lo Step 2")
+    return est
+
+
 @app.get("/api/progetti/{project_id}/pipeline")
 def pipeline_status(project_id: uuid.UUID, session: Session = Depends(get_session)):
     p = _project(session, project_id)
@@ -138,11 +185,13 @@ class AcceptIn(BaseModel):
 
 
 def start_and_enqueue(session: Session, project: Project, step: int, who: str):
-    if step not in steps.IMPLEMENTED:
+    if step not in steps.implemented(project.mode):
         raise HTTPException(409, f"Lo Step {step} non è ancora disponibile in questa versione")
     try:
         if step == 1:
             steps.source_document(session, project)
+            if project.mode == "A" and steps.license_document(session, project) is None:
+                raise pipeline.PipelineError("Modalità A: manca la licenza o la dichiarazione dei diritti")
         run = pipeline.start_step(session, project, step, who)
     except pipeline.PipelineError as e:
         raise HTTPException(409, str(e)) from e

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Pagina {{ tr.pagina }} – confronto{% endblock %}
+{% block content %}
+<style>
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:start}
+.cmp img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;position:sticky;top:8px}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.blk h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>div{white-space:pre-wrap;font-size:14px}
+.two>div:first-child{color:var(--muted)}mark{background:#fff1b8;padding:0 1px}
+.blk table{font-size:13px}.blk td{padding:3px 6px}
+.conc{font-size:12.5px;color:var(--muted);margin:6px 0 0;padding-left:18px}
+@media (max-width:900px){.cmp,.two{grid-template-columns:1fr}.cmp img{position:static}}
+</style>
+<p class="muted"><a href="/">Progetti</a> › <a href="/progetti/{{ p.id }}">{{ p.name }}</a> › <a href="/progetti/{{ p.id }}/step/3">Step 3</a> ›</p>
+<h1>Pagina {{ tr.pagina }} <span class="badge b-info">{{ tr.tipo_pagina }}</span>
+  <span style="font-size:14px;font-weight:400;margin-left:10px">
+  {% if prec %}<a href="/progetti/{{ p.id }}/confronto/{{ prec }}">← {{ prec }}</a>{% endif %}
+  {% if succ %}<a href="/progetti/{{ p.id }}/confronto/{{ succ }}" style="margin-left:8px">{{ succ }} →</a>{% endif %}</span></h1>
+{% for f in tr.flag + (rw.flag if rw else []) %}<div class="flag"><span class="badge b-{{ f.gravita }}">{{ GRAVITA[f.gravita] }}</span> {{ f.messaggio }}{% if f.blocco %} ({{ f.blocco }}){% endif %}
+  {% if f.dettagli %}<small> – {% for k, v in f.dettagli.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</small>{% endif %}</div>{% endfor %}
+<p class="muted">A sinistra la pagina originale. Per ogni blocco: originale (grigio) e {{ 'versione riscritta, con le parole cambiate evidenziate' if rw else 'riscrittura non ancora eseguita (Step 4)' }}.</p>
+<div class="cmp">
+  <div><img src="/progetti/{{ p.id }}/immagine/{{ tr.pagina }}" alt="Pagina {{ tr.pagina }} del documento originale"></div>
+  <div>
+  {% for r in righe %}{% set b = r.b %}
+    <div class="blk" id="{{ b.id }}"><h4>{{ b.tipo }} · {{ b.id }}{% if r.nuovo and r.nuovo.riscritto %} · cambiato {{ (r.nuovo.variazione*100)|round|int }}%{% endif %}</h4>
+    {% if b.tipo == 'tabella' %}{% if b.testo %}<b>{{ b.testo }}</b>{% endif %}
+      <div class="scroll"><table>{% for row in b.celle %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+      <div class="muted">Tabella mantenuta identica.</div>
+    {% elif r.diff %}<div class="two"><div>{{ b.testo }}</div><div>{{ r.diff|safe }}</div></div>
+    {% else %}<div style="white-space:pre-wrap">{{ b.testo }}</div>{% if b.tipo in ('titolo','didascalia') %}<div class="muted">Mantenuto identico.</div>{% endif %}{% endif %}
+    {% if b.concetti %}<ul class="conc">{% for c in b.concetti %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+  {% else %}<p class="muted">Nessun blocco: {{ 'pagina di indice (verrà rigenerata)' if tr.tipo_pagina == 'indice' else 'pagina senza contenuto da trascrivere' }}.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

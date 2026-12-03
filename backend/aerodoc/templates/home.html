@@ -8,16 +8,23 @@
     <input type="text" id="nome" name="nome" required maxlength="200" placeholder="Es. Impianto idraulico – Modulo 11">
     <label>Modalità <span class="muted">(non modificabile dopo la creazione)</span></label>
     <div>
-      <label style="font-weight:400"><input type="radio" name="modalita" value="B" checked> <b>B – Documento di terzi</b>: guida di studio originale</label>
-      <label style="font-weight:400;color:var(--muted)"><input type="radio" name="modalita" value="A" {% if 'A' not in modalita_attive %}disabled{% endif %}> A – Documento con diritti {% if 'A' not in modalita_attive %}(disponibile in Fase 2){% endif %}</label>
+      <label style="font-weight:400"><input type="radio" name="modalita" value="A" checked {% if 'A' not in modalita_attive %}disabled{% endif %}> <b>A – Documento con diritti</b>: revisione fedele con parole diverse (stessi contenuti e struttura)</label>
+      <label style="font-weight:400"><input type="radio" name="modalita" value="B" {% if 'B' not in modalita_attive %}disabled{% endif %}> B – Documento di terzi: guida di studio originale <span class="muted">(Step 3 e successivi nelle prossime fasi)</span></label>
     </div>
+    <fieldset id="licenza-box" style="border:1px solid var(--line);border-radius:6px;padding:4px 12px 12px;margin-top:10px">
+      <legend class="muted">Solo Modalità A</legend>
+      <label style="font-weight:400"><input type="checkbox" name="dichiaro" value="1"> {{ dichiarazione }}</label>
+      <label for="licenza">Licenza o dichiarazione firmata (PDF, PNG o JPG)</label>
+      <input type="file" id="licenza" name="licenza" accept="application/pdf,image/png,image/jpeg">
+    </fieldset>
     <div class="grid" style="grid-template-columns:1fr 1fr">
       <div><label for="ls">Lingua del sorgente</label><select id="ls" name="lingua_sorgente"><option value="en">Inglese</option><option value="it">Italiano</option></select></div>
       <div><label for="lo">Lingua del documento prodotto</label><select id="lo" name="lingua_output"><option value="en">Inglese</option><option value="it">Italiano</option></select></div>
     </div>
     <label for="file">PDF sorgente</label>
     <input type="file" id="file" name="file" accept="application/pdf" required>
-    <p class="muted">Il file viene cifrato prima di essere salvato e non lascia questo computer.</p>
+    <p class="muted">Il file viene cifrato prima di essere salvato. Gli Step 1 e 2 lavorano solo su questo computer;
+      dagli Step 3 in poi le pagine vengono inviate al modello AI (Anthropic, via API: i dati non sono usati per addestrare i modelli).</p>
     <button>Crea progetto</button>
   </form>
 </div>

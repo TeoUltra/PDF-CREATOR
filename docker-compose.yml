@@ -34,6 +34,8 @@ services:
       AERODOC_DATABASE_URL: postgresql+psycopg://aerodoc:${AERODOC_DB_PASSWORD}@db:5432/aerodoc
       AERODOC_MASTER_KEY: ${AERODOC_MASTER_KEY}
       AERODOC_STORAGE_DIR: /data/blobs
+      # Solo il worker chiama i modelli AI (Step 3 e successivi).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes: [blobs:/data/blobs]
     restart: unless-stopped
 

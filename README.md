@@ -3,9 +3,17 @@
 Webapp che, a partire da PDF tecnici, produce documenti di formazione aeronautica (EASA Part-66/147)
 con controlli automatici di completezza, accuratezza, lingua e originalità, più una revisione umana obbligatoria.
 
-**Stato: MVP-1 completato.** Funzionano lo Step 1 (estrazione a doppio canale, nativo e OCR) e
-lo Step 2 (verifica di completezza con flag per pagina), con interfaccia web in italiano, esecuzione
-in background e confronto con un gold set. Gli step 3-10 arrivano nelle fasi MVP-2 … MVP-7.
+**Stato: MVP-2 (Modalità A) in prova.** Funzionano:
+- Step 1: estrazione a doppio canale (nativo e OCR);
+- Step 2: verifica di completezza con flag per pagina;
+- Modalità A (documento con diritti): dichiarazione e licenza obbligatorie;
+- Step 3: trascrizione della pagina in blocchi con i concetti, confrontata in automatico con il testo estratto;
+- Step 4: riscrittura con parole diverse e stesso contenuto. Numeri, codici, sigle e nomi di spie
+  restano identici, con verifica automatica e una seconda prova se qualcosa cambia;
+- stima del costo AI prima dell'avvio e costo reale a consuntivo;
+- vista di confronto pagina originale / testo riscritto con le parole cambiate evidenziate.
+
+Gli step 5-10 arrivano nelle fasi successive.
 Risultati misurati in [`docs/metriche.md`](docs/metriche.md).
 
 ## Avvio sul proprio PC
@@ -21,6 +29,9 @@ Genera la chiave master e incollala in `.env` alla voce `AERODOC_MASTER_KEY`:
 ```bash
 docker run --rm python:3.12-slim python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"
 ```
+
+Per gli Step AI (3 e 4) inserisci in `.env` anche `ANTHROPIC_API_KEY`
+(console.anthropic.com → API Keys: è separata dall'abbonamento Claude e si paga a consumo).
 
 Poi avvia:
 

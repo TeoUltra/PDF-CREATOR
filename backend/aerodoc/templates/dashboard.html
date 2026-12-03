@@ -7,8 +7,13 @@
   <div class="stat"><b>{{ p.mode }}</b><span>Modalità</span></div>
   <div class="stat"><b>{{ p.source_language|upper }} → {{ p.target_language|upper }}</b><span>Lingue</span></div>
   <div class="stat"><b style="font-size:14px;word-break:break-all">{{ doc.filename if doc else '—' }}</b><span>{% if doc %}{{ (doc.size_bytes/1048576)|round(1) }} MB · SHA-256 {{ doc.sha256[:12] }}…{% else %}Nessun sorgente{% endif %}</span></div>
+  {% if p.mode == 'A' %}<div class="stat"><b style="font-size:14px">{{ 'Licenza caricata' if licenza else 'Licenza mancante' }}</b><span>{% if licenza %}SHA-256 {{ licenza.sha256[:12] }}…{% else %}obbligatoria in Modalità A{% endif %}</span></div>{% endif %}
   <div class="stat"><b><a href="/progetti/{{ p.id }}/registro">Registro</a></b><span>Log non modificabile</span></div>
+  <div class="stat"><b>$ {{ '%.2f'|format(spesa) }}</b><span>Costo AI reale finora</span></div>
 </div>
+{% if stima %}<div class="card"><b>Stima del costo AI (Step 3 e 4):</b> circa <b>$ {{ '%.2f'|format(stima.totale_usd) }}</b>
+  <span class="muted">(tra $ {{ '%.2f'|format(stima.minimo_usd) }} e $ {{ '%.2f'|format(stima.massimo_usd) }}) per {{ stima.pagine_ai }} pagine ·
+  Step 3 $ {{ '%.2f'|format(stima.step3_usd) }} · Step 4 $ {{ '%.2f'|format(stima.step4_usd) }} · modello {{ stima.modelli.step3 }}</span></div>{% endif %}
 <h2>Pipeline</h2>
 <div class="scroll"><table>
 <tr><th>Step</th><th>Stato</th><th>Esito</th><th>Azioni</th></tr>
@@ -25,12 +30,18 @@
         {% if m.pagine_con_errori %}<br><span style="color:var(--err)">{{ m.pagine_con_errori }} pagine con errori</span>{% endif %}
       {% elif s.step.number == 2 %}{{ m.pagine_con_flag }} pagine con flag ·
         <span style="color:var(--err)">{{ m.flag_per_gravita.errore }} errori</span> ·
-        <span style="color:var(--warn)">{{ m.flag_per_gravita.avviso }} avvisi</span>{% endif %}
+        <span style="color:var(--warn)">{{ m.flag_per_gravita.avviso }} avvisi</span>
+      {% elif s.step.number == 3 %}{{ m.pagine_trascritte }} pagine · {{ m.blocchi }} blocchi · {{ m.concetti }} concetti ·
+        <span style="color:var(--err)">{{ m.flag_per_gravita.errore }} errori</span> · <span style="color:var(--warn)">{{ m.flag_per_gravita.avviso }} avvisi</span><br>
+        <span class="muted">$ {{ '%.2f'|format(m.costo_usd) }} · {{ m.durata_s }} s</span>
+      {% elif s.step.number == 4 %}{{ m.blocchi_riscritti }} blocchi riscritti · variazione media {{ ((m.variazione_media or 0)*100)|round|int }}% ·
+        <span style="color:var(--err)">{{ m.flag_per_gravita.errore }} errori</span><br>
+        <span class="muted">$ {{ '%.2f'|format(m.costo_usd) }} · {{ m.durata_s }} s · {{ m.pagine_rifatte }} pagine rifatte</span>{% endif %}
     {% endif %}
     {% if s.run and s.run.override_note %}<div class="muted" style="margin-top:4px">Nota di {{ s.run.override_by }}: «{{ s.run.override_note }}»</div>{% endif %}
   </td>
   <td>
-    {% if s.run and s.run.report_sha256 and s.step.number in (1,2) %}<a class="btn secondario" style="background:#fff;color:var(--accent);border:1px solid var(--accent);padding:5px 10px" href="/progetti/{{ p.id }}/step/{{ s.step.number }}">Report</a>{% endif %}
+    {% if s.run and s.run.report_sha256 and s.step.number in con_report %}<a class="btn secondario" style="background:#fff;color:var(--accent);border:1px solid var(--accent);padding:5px 10px" href="/progetti/{{ p.id }}/step/{{ s.step.number }}">Report</a>{% endif %}
     {% if r.avviabile %}
       <form method="post" action="/progetti/{{ p.id }}/step/{{ s.step.number }}/avvia" style="display:inline">
         <button>{{ 'Riesegui' if s.run else 'Avvia' }}</button></form>
